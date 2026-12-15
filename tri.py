@@ -20,7 +20,7 @@ es=25
 # Movement speed
 speed = 5
 enemy_speed=3
-
+player_health=10
 
 running = True
 clock=pygame.time.Clock()
@@ -43,7 +43,7 @@ bullets=[]
 enemy_bullets=[]
 bullet_speed=12
 enemy_bullet_speed=10
-cooldown=1000
+cooldown=400
 lastshot=0
 last_enemy_shot=0
 
@@ -75,8 +75,21 @@ while running:
             dy=-(enemy[1]-player_y)
             distance=math.hypot(dx,dy)
             if distance!=0:
-                vx=dx/distance*enemy_bullet_speed
-                vy=dy/distance*enemy_bullet_speed
+                vx=dx/distance
+                vy=dy/distance
+
+                # Add random deviation
+                vx += random.uniform(-0.15, 0.15)
+                vy += random.uniform(-0.15, 0.15)
+
+                vx=dx/distance #normalize again so that it doesnt change the speed
+                vy=dy/distance
+
+                # Apply speed
+                vx *= enemy_bullet_speed
+                vy *= enemy_bullet_speed
+
+
                 enemy_bullets.append([enemy[0],enemy[1],vx,vy])
 
 
@@ -179,10 +192,10 @@ while running:
             for enemy in enemies:
                 distance = math.hypot(bullet[0]-enemy[0],bullet[1]-enemy[1])
                 if distance <= 20 :
-                    bullets.remove(bullet)
+                    
                     enemy[5]-=1
                     hit=True
-                    break
+                    continue
                 
                 
             if hit !=True:
@@ -197,7 +210,18 @@ while running:
         bullet[1] += bullet[3]
 
         if 0 <= bullet[0] <= 800 and 0 <= bullet[1] <= 600:
-            new_enemy_bullets.append(bullet)
+            distance = math.hypot(bullet[0]-player_x,bullet[1]-player_y)
+            hit =False
+            if distance < 20:
+                hit = True
+                
+                
+                player_health-=1
+                print(player_health)
+                continue
+                
+            if hit==False:
+                new_enemy_bullets.append(bullet)
 
     enemy_bullets = new_enemy_bullets      
                 
