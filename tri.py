@@ -4,16 +4,17 @@ import math
 import random
 
 pygame.init()
-
-screen = pygame.display.set_mode((800, 600))
-pygame.display.set_caption("Control My Triangle")
+surf=pygame.image.load("icon.png")
+screen = pygame.display.set_mode((800, 600),pygame.RESIZABLE)
+pygame.display.set_caption("space kahut")
+pygame.display.set_icon(surf)
 
 # Triangle position
 x = 400
 y = 300
 
 # enemy position [x,y,dx,dy,last_direction_change,health,last_shot]
-enemies=[[150,150,0,0,0,3,0],[300,200,0,0,0,2,0],[500,100,0,0,0,3,0],[200,450,0,0,0,3,0]]
+enemies=[[150,150,0,0,0,3,1500],[300,200,0,0,0,2,9999],[500,100,0,0,0,3,0],[200,450,0,0,0,3,300]]
 es=25
 
 
@@ -47,9 +48,30 @@ cooldown=400
 lastshot=0
 last_enemy_shot=0
 
+#player assests
+background=pygame.image.load("background.webp").convert_alpha()
+background_edit=pygame.transform.scale(background,screen.get_size())
+player_image_raw=pygame.image.load("main_player.png").convert_alpha()
+player_image=pygame.transform.smoothscale(player_image_raw,(75,75))
+
+enemy_image_raw=pygame.image.load("enemy.png").convert_alpha()
+enemy_image=pygame.transform.smoothscale(enemy_image_raw,(75,75))
+
+pygame.mixer.music.load("bg_music.mpeg")
+pygame.mixer.music.set_volume(0.30)
+pygame.mixer.music.play(-1)
+
+bullet_audio=pygame.mixer.Sound("bullet.ogg")
+bullet_audio.set_volume(0.10)
+
+hit_audio=pygame.mixer.Sound("hit.wav")
+hit_audio.set_volume(0.35)
+
+
+
 while running:
 
-    screen.fill("grey")
+    screen.blit(background_edit,(0,0))
 
     #cordinate of triangele
     cord=[      (x, y - 25),
@@ -91,6 +113,7 @@ while running:
 
 
                 enemy_bullets.append([enemy[0],enemy[1],vx,vy])
+                bullet_audio.play()
 
 
         if current_time-enemy[4] >=2000:
@@ -112,8 +135,8 @@ while running:
         enemy[0]=max(25,min(enemy[0],775))
         enemy[1]=max(25,min(enemy[1],574))
         
-        epoints=[(enemy[0],enemy[1]-es),(enemy[0]-es,enemy[1]+es),(enemy[0]+es,enemy[1]+es)]
-        pygame.draw.polygon(screen,"green",epoints)
+        enemy_rect=enemy_image.get_rect(center=(enemy[0],enemy[1]))
+        screen.blit(enemy_image,enemy_rect)
 
 
 
@@ -150,6 +173,7 @@ while running:
     angle=math.atan2(dy,dx)
     rotate=angle+math.pi/2
     
+    
     # movement
     roated_points=[]
     for px,py in cord:
@@ -157,6 +181,13 @@ while running:
         localy=py-player_y
         rx,ry=rotation(localx,localy,rotate)
         roated_points.append((player_x+rx,player_y+ry))
+
+    rotated_image=pygame.transform.rotate(
+        player_image,
+        -math.degrees(rotate)
+    )
+
+    player_rect=rotated_image.get_rect(center=(player_x,player_y))
 
     #getting bullests
     # 
@@ -180,6 +211,7 @@ while running:
                     
                     nosex,nosey=roated_points[0]
                     bullets.append([nosex,nosey,vx,vy])
+                    bullet_audio.play()
                     
     new_bullets=[]
     #new_enemy=[]
@@ -191,15 +223,17 @@ while running:
             
             for enemy in enemies:
                 distance = math.hypot(bullet[0]-enemy[0],bullet[1]-enemy[1])
-                if distance <= 20 :
+                if distance <= 25 :
                     
                     enemy[5]-=1
                     hit=True
+                    hit_audio.play()
                     continue
                 
                 
             if hit !=True:
                 new_bullets.append(bullet)      
+
     bullets=new_bullets
 
 
@@ -215,7 +249,7 @@ while running:
             if distance < 20:
                 hit = True
                 
-                
+                hit_audio.play()
                 player_health-=1
                 print(player_health)
                 continue
@@ -239,11 +273,14 @@ while running:
     
 
     # Draw triangle
-    pygame.draw.polygon(
+    '''pygame.draw.polygon(
         screen,
         "red",
         roated_points
-    )
+         ) '''
+
+    #replacing player triangle with 
+    screen.blit(rotated_image,player_rect)
 
     for bullet in bullets:
         pygame.draw.circle(screen,'red',(int(bullet[0]),int(bullet[1])),5)
@@ -251,6 +288,8 @@ while running:
     #enemy bullets
     for bullet in enemy_bullets:
         pygame.draw.circle(screen,'blue',(int(bullet[0]),int(bullet[1])),5)
+
+    
     
     pygame.display.flip()
     clock.tick(60)
